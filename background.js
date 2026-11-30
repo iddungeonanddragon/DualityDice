@@ -2,22 +2,16 @@ import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.0.0";
 
 const CHANNEL = "duality.dice/roll";
 
-function escapeHtml(v) {
-  return String(v ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+function getColorByType(type) {
+  if (type === "crit") return "#34d399";
+  if (type === "fear") return "#c084fc";
+  return "#fbbf24";
 }
 
-function getOutcomeStyle(type) {
-  if (type === "crit") {
-    return { color: "#34d399", variant: "SUCCESS" };
-  }
-  if (type === "fear") {
-    return { color: "#c084fc", variant: "WARNING" };
-  }
-  return { color: "#fbbf24", variant: "INFO" };
+function getVariantByType(type) {
+  if (type === "crit") return "SUCCESS";
+  if (type === "fear") return "WARNING";
+  return "INFO";
 }
 
 OBR.onReady(() => {
@@ -25,26 +19,10 @@ OBR.onReady(() => {
     const r = event.data;
     if (!r || !r.id) return;
 
-    const { color, variant } = getOutcomeStyle(r.type);
-    const modPart = r.modText ? ` ${r.modText}` : "";
-    const plainText = `${r.playerName}: ${r.total} [Hope ${r.hope} | Fear ${r.fear}${modPart}] (${r.label})`;
+    const color = getColorByType(r.type);
+    const modPart = r.modText ? r.modText : "";
+    const literalText = `<span style="color:${color}; font-weight:700;"> ${r.playerName}: ${r.total} [Hope ${r.hope} | Fear ${r.fear}${modPart}] (${r.label}) </span>`;
 
-    const coloredMessage = `
-      <span style="color:${color}; font-weight:700;">
-        ${escapeHtml(r.playerName)}: ${escapeHtml(r.total)}
-        [Hope ${escapeHtml(r.hope)} | Fear ${escapeHtml(r.fear)}${escapeHtml(modPart)}]
-        (${escapeHtml(r.label)})
-      </span>
-    `.trim();
-
-    const showPromise = OBR.notification.show(coloredMessage, variant, {
-      placement: "BOTTOM-CENTER"
-    });
-
-    if (showPromise && typeof showPromise.catch === "function") {
-      showPromise.catch(() => {
-        OBR.notification.show(plainText, variant);
-      });
-    }
+    OBR.notification.show(literalText, getVariantByType(r.type));
   });
 });
